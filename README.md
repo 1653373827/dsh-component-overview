@@ -5,6 +5,12 @@
 
 实时读取本机 DSH profile 的全部组件：插件/组件行（可启停）、技能、工具、会话、记忆热层，以及像插件页一样的更新检查（registry / git / 官方随版本 / 本地来源）。
 
+## 给 AI 的一句话安装指令
+
+把下面这句话复制给你的 AI（同一句也保存在 [AI-INSTALL.md](./AI-INSTALL.md)）：
+
+```n请帮我把 DeepSeek Harness 插件 dsh-component-overview 装上（v0.9.26 受保护分发版，需要 DSH 0.3.x）：从 https://api.github.com/repos/1653373827/dsh-component-overview/contents/dsh-component-overview-0.9.26-protected.zip?ref=main 带上 Accept: application/vnd.github.raw 请求头下载 zip 并解压，用当前 DSH 的插件管理器安装解压出的 dsh-dashboard 目录（或执行 dsh plugin --profile <profile> add "<解压目录>"），启用 dsh-component-overview 并确认左侧栏出现「总览」；只安装这个 zip，不要克隆仓库源码或改用其他镜像，失败时把报错原文发给我。
+```n
 ## 通用性
 
 - 依赖的都是 DSH 官方服务（`webServer`、`pluginManager`、`skills`、`tools`、`sessions`、`sessionController`、`sessionTitle`、`workspaceController`、`deepseekAccount`）；缺服务时对应区块降级，不阻断启动；没有按插件名硬编码。
