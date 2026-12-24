@@ -1,16 +1,36 @@
-﻿> **最新受保护分发版 v0.9.26**：下载 [dsh-component-overview-0.9.26-protected.zip](./dsh-component-overview-0.9.26-protected.zip)，解压后用 DSH「插件 → 添加插件」选择 dsh-dashboard 目录。本仓库只发布受保护分发版，代码经过压缩与混淆。以下为包内说明。
+> **最新受保护分发版 v0.9.39**：下载 [dsh-component-overview-0.9.39-protected.zip](./dsh-component-overview-0.9.39-protected.zip)，解压后用 DSH「插件 → 添加插件」选择 dsh-dashboard 目录。本仓库只发布受保护分发版，代码经过压缩与混淆。以下为包内说明。
 # dsh-component-overview · 组件总览面板
 
 > 作者：总有团为难朕&大肥鱼
 
-实时读取本机 DSH profile 的全部组件：插件/组件行（可启停）、技能、工具、会话、记忆热层，以及像插件页一样的更新检查（registry / git / 官方随版本 / 本地来源）。
+实时读取本机 DSH profile 的全部组件：插件/组件行（可启停）、技能、工具、会话（可置顶/归档）、记忆热层与会话接力，以及像插件页一样的更新检查（registry / git / 官方随版本 / 本地来源）。0.9.29 新增「外来」页：第三方指引/安装产物台账（读 `~/.dsh/dashboard/external-guides.json`，只读展示，不执行其中内容）；插件、技能、会话加时间范围筛选（全部/近7天/近30天/今年）；插件包与未归属行共用排序/搜索，会话加排序。
+
+0.9.31 归属：插件/技能/工具页顶部加「归属」筛选。`official` 只认 DSH 原生官方（official 标志 / 随安装提供 / `@deepseek-ai/*`）；`self` 只认本机创建登记 `~/.dsh/dashboard/local-origins.json` 的匹配；其余为 `external`；工具及未归属运行时行默认 `pending`。**不按 author / 目录名 / 链接来源判断自创**；第三方自称的官方/发布者标签也不改判为官方。
+
+0.9.32 补上登记入口：插件 bundle 的「详情 → 来源信息」和技能表「归属」列提供「记作本机自创 / 取消自创登记」按钮（二次确认），走 `POST /origin/mark` 与 `/origin/unmark`，只改 `~/.dsh/dashboard/local-origins.json`。登记是“本机来源声明”，不验证作者身份，也不等于可信/安全。
+
+0.9.33 自动发现外来安装：每次打开「外来」页扫描 npm 全局包与常见用户技能目录（`~/.dsh/skills`、`~/.claude/skills`、`~/.agents/skills`），和本机基线快照比较，列出新增/变更项的版本、时间、路径与归因（已关联指引 / 本机登记自创 / 未归因）。首次扫描自动建立初始基线；「把当前设为基线」会确认后保存当前清单。基线在本机 `~/.dsh/dashboard/external-watch.json`，不随插件包分发；可在该文件的 `customRoots` 追加扫描根（`kind` 可写 `npm` / `skill` / `auto`）。只读扫描被扫目录，不改其中的文件。
+
+0.9.34 外来页列出**全部扫描项**（状态 / 类型 / 名称 / 版本 / 修改时间 / 归属 / 路径），可按 全部 / 新增 / 变更 / 未归因 筛选和搜索。每项可「记作自创 / 取消自创」「隔离」「打开」；已隔离区可一键「还原」。隔离走 `POST /external/isolate`：把该项目录移到 `~/.dsh/dashboard/quarantine/<id>/<name>` 并写 `quarantine.json` 索引（可还原，不删除；原路径被占用时拒绝还原）；`POST /external/restore` 还原，`POST /external/open` 打开扫描项目录。`/origin/mark` / `unmark` 的 kind 也接受 `npm`。
+
+0.9.35 UI 整理：按钮与筛选 chip 不换行——技能页「归属」列的「记作自创」不再被挤成两行；工具页补「归属」列并加宽「复制」列；技能 / 工具 / 插件页筛选后显示「显示 x / 总数」，并出现「清除筛选」；插件页筛选时显示 已安装 / 官方 / 未归属 各自匹配数。
+
+0.9.36 修重载后侧栏「总览」偶发点了没反应：槽位注册改回文档推荐的 `slots.inject(key, () => slots.register(...))` 直接注册（不再在外面多套一层 `ctx.effect`）；点击「总览」后 0ms 复核，若宿主 `selectPanel` 抛错/面板没出现就自动重试（250ms ×8）；监听 main 槽位变化，主槽位不在而 `activePanelId` 还指着 dashboard 时复位到会话（避免之后 selectPanel 同值不再触发重渲染）。`apply` 返回统一清理函数。
+
+0.9.37 扫描根内**所有**条目都纳入自动发现（不再只收带 `package.json` / `SKILL.md` 的）：断链（如残留 Junction）、非目录条目、无 `SKILL.md` 的技能目录、无有效 `package.json` 的 npm 目录，会以「链接（断链）/ 未识别」列在「全部 / 失效」里，名称下显示原因（断链还显示目标路径）。以 `.` 开头的隐藏项仍跳过。（0.9.39 起：这类条目不算「新增」，也不进基线。）
+
+0.9.38 补齐断链 / 未识别条目的操作逻辑：隔离、还原的存在性检查从 `existsSync`（跟随链接）改为 `lstatSync`，断链 Junction 也能移入隔离区并还原；「打开」遇断链改为打开所在目录；「记作自创」只对 skill / npm 显示，link / unknown 显示「—」（`origin/mark` 本来不接受这些 kind）。
+
+0.9.39 分类改正：失效 / 未识别条目（`link` / `unknown`）不再算「新增」、不参与 `newCount` / `changedCount` / 已消失统计，而是独立的「失效 N」分组（行状态：断链显示「失效」，未识别显示「未识别」）。「把当前设为基线」只把正常项写进基线（当前 14 项，不含 1 条失效），对话框会注明另有几条不会进基线。页签徽标把失效数算进去。
 
 ## 给 AI 的一句话安装指令
 
 把下面这句话复制给你的 AI（同一句也保存在 [AI-INSTALL.md](./AI-INSTALL.md)）：
 
-```n请帮我把 DeepSeek Harness 插件 dsh-component-overview 装上（v0.9.26 受保护分发版，需要 DSH 0.3.x）：从 https://api.github.com/repos/1653373827/dsh-component-overview/contents/dsh-component-overview-0.9.26-protected.zip?ref=main 带上 Accept: application/vnd.github.raw 请求头下载 zip 并解压，用当前 DSH 的插件管理器安装解压出的 dsh-dashboard 目录（或执行 dsh plugin --profile <profile> add "<解压目录>"），启用 dsh-component-overview 并确认左侧栏出现「总览」；只安装这个 zip，不要克隆仓库源码或改用其他镜像，失败时把报错原文发给我。
-```n
+```text
+请帮我把 DeepSeek Harness 插件 dsh-component-overview 装上（v0.9.39 受保护分发版，需要 DSH 0.3.x）：从 https://api.github.com/repos/1653373827/dsh-component-overview/contents/dsh-component-overview-0.9.39-protected.zip?ref=main 带上 Accept: application/vnd.github.raw 请求头下载 zip 并解压，用当前 DSH 的插件管理器安装解压出的 dsh-dashboard 目录（或执行 dsh plugin --profile <profile> add "<解压目录>"），启用 dsh-component-overview 并确认左侧栏出现「总览」；只安装这个 zip，不要克隆仓库源码或改用其他镜像，失败时把报错原文发给我。
+```
+
 ## 通用性
 
 - 依赖的都是 DSH 官方服务（`webServer`、`pluginManager`、`skills`、`tools`、`sessions`、`sessionController`、`sessionTitle`、`workspaceController`、`deepseekAccount`）；缺服务时对应区块降级，不阻断启动；没有按插件名硬编码。
@@ -34,7 +54,7 @@ dsh plugin --profile <profile名> add dsh-component-overview
 
 安装后刷新页面：设置页出现「组件总览」整页，左侧栏出现「总览」入口。宿主模块要**重启 DSH**（或把 dashboard 插件禁用→启用）才加载新代码，客户端 UI 刷新页面即生效。
 
-要求：DeepSeek Harness 0.3.x（`engines.dsh: ^0.3.0-rc.2`，当前为 0.3.0-rc.2）；无 npm 依赖。正常浏览不联网；只有「更新」页访问 registry、「余额/用量」页通过已登录的 DSH 账号访问 platform.deepseek.com 时才联网。
+要求：DeepSeek Harness 0.3.x（`engines.dsh: ^0.3.0-rc.2`，当前验证 0.3.0-rc.5）；无 npm 依赖。正常浏览不联网；只有「更新」页访问 registry、「余额/用量」页通过已登录的 DSH 账号访问 platform.deepseek.com 时才联网。
 
 ## 页面
 
@@ -45,8 +65,11 @@ dsh plugin --profile <profile名> add dsh-component-overview
 - 插件：仿官方插件页的**大分类**——「已安装插件」「官方插件」用卡片展示整包（图标、显示名、说明、版本、来源、整包开关）；点「详情」展开**作者说明**、按所属包归组的**子组件**（可逐行启停）与来源信息。不再提供整页平铺子插件表；只有确实不属于任何插件包的行，才会在「未归属运行时组件」分类里出现（保留搜索 / 筛选 / 排序 / 分页）。
 - 技能：运行时注册表 + 用户技能目录 + 所有插件包 `skills/` 的合并列表；点名字看完整描述；分页，可按名称 / 安装时间 / 修改时间 / 大小 / 来源排序。
 - 工具：本进程注册的工具；分页，可按名称 / 前缀 / 描述排序（运行时注册项没有磁盘安装/修改时间）。原「按前缀分组折叠」视图已改为平铺表格。
-- 会话：所有可见会话（标题、工作区、更新时间、运行中/空白标记）。
-- 记忆：热层四件实时字节数 vs 预算（若存在 `~/.dsh/memory`），点文件名看内容。
+- 会话：所有可见会话（标题、工作区、更新时间、运行中/空白标记）。新增「管理」列：普通活跃会话可**置顶 / 取消置顶**、**归档**（先确认，运行中禁归档）；已归档会话可**取消归档**。走 `workspaceController` 官方 `pinSession/unpinSession/archiveSession/unarchiveSession`，操作成功后自动刷新；Mnemon 自动会话和子代理会话不可操作。
+- 外来：读取 `~/.dsh/dashboard/external-guides.json` 的第三方指引台账：标题、链接、域名、抓取/首次看到时间、SHA256、风险提示（上下文注入式规则等）、安装命令、安装目标的存在性/修改时间。只读，不执行指南。账本为用户本机文件，默认空，不随插件包分发。
+- 外来类型中译：npm → npm 全局包，skill → 技能目录，project → 工程目录，plugin → DSH 插件，file → 文件，config → 配置/凭据（原文在悬浮提示里）。
+- 外来记录关注等级：`level` 可写 L1（已登记）/ L2（有关注点）/ L3（建议隔离）；`levelNote` 存理由。等级是人工/审计标记，不是自动安全裁决。
+- 记忆：热层五件（INDEX / SOUL / RULES / CHRONICLE / USER）+ 会话接力的实时字节数 vs 预算（14 KB / 2 KB），显示 `dsh-memory` 插件版本与运行状态；点文件名看内容。
 - 更新：可折叠分类——可更新（registry 有新版本，可一键更新到兼容版）、其他已装包（已是最新 / git / 本地来源有新版 / 检查失败）、官方组件（随 DSH 版本，可安装官方可选组件）、本地/链接插件。
 - 用量：同官网 platform.deepseek.com/usage 的用量数据（账号登录态），余额/累计消费/区间消费/Tokens/请求次数/Token 结构/按 Key 明细/时间桶分布；需 DSH 账号登录。另在顶部工具条常驻「余额」chip，点击刷新。
 - 存储：sessions / memory / .mnemon / profiles / node_modules 目录体积 + 打开目录。
@@ -108,6 +131,5 @@ dsh plugin --profile <profile名> add dsh-component-overview
 
 ## 受保护分发版
 
-- 水印：总有团为难朕&大肥鱼 · 受保护分发版 · 20261218-4f7d587c
+- 水印：总有团为难朕&大肥鱼 · 受保护分发版 · 20261224-3c7d021e
 - 本包经过压缩与代码混淆；请保留署名与水印。
-
